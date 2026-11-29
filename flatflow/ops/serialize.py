@@ -32,7 +32,7 @@ from flatflow.ops.graph_generated import (
 from flatflow.ops.operator_generated import Operator
 from flatflow.ops.scalar_type_generated import ScalarType
 
-__all__ = ["serialize"]
+__all__ = ["UnsupportedOperatorWarning", "serialize"]
 
 
 class UnsupportedOperatorWarning(UserWarning):
@@ -47,7 +47,7 @@ class UnsupportedOperatorWarning(UserWarning):
         return (
             f"The following operators are not supported\n{names}\n"
             "Please make sure you are using the latest version of FlatFlow\n"
-            "or file an issue to https://github.com/9rum/flatflow/issues\n"
+            "or file an issue at https://github.com/9rum/flatflow/issues\n"
             "The latest release can be found at https://github.com/9rum/flatflow/tags"
         )
 
@@ -100,6 +100,8 @@ def serialize(gm: torch.fx.GraphModule) -> bytes:
             continue
 
         args = []
+        # Here we flatten the arguments since some operators such as `aten::cat` take a
+        # list of tensors as a single argument.
         for arg in tree_leaves(node.args):
             if isinstance(arg, torch.fx.Node):
                 val = arg.meta.get("val")
@@ -112,6 +114,8 @@ def serialize(gm: torch.fx.GraphModule) -> bytes:
         args = builder.EndVector()
 
         meta = []
+        # Here we flatten the outputs since some operators such as `aten::split.Tensor`
+        # return multiple tensors.
         for val in tree_leaves(node.meta.get("val")):
             if isinstance(val, torch.Tensor):
                 meta.append(_to_fake_tensor(builder, val))

@@ -1,3 +1,3 @@
-from flatflow.ops.serialize import serialize
+from flatflow.ops.serialize import UnsupportedOperatorWarning, serialize
 
-__all__ = ["serialize"]
+__all__ = ["UnsupportedOperatorWarning", "serialize"]
