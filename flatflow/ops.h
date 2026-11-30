@@ -111,13 +111,15 @@ inline Polynomial transform_impl<Operator::addmm>(
   // (m x p) tensor, then it produces a (n x p) tensor with 2 x n x m x p FLOPs.
   // For scaling and addition, it requires additional 3 x n x p FLOPs.
   CHECK(std::cmp_equal(args.size(), 3));
+  CHECK(std::cmp_equal(meta.size(), 1));
 
   const auto mat1 = args[1].shape();
   CHECK(std::cmp_equal(mat1.size(), 2));
 
   const auto inner = polynomial(mat1[1]);
-  const auto mm = 2 * inner * numel(meta.shape()) * polynomial(meta.dtype());
-  return mm + pointwise(meta, 3);
+  const auto mm =
+      2 * inner * numel(meta[0].shape()) * polynomial(meta[0].dtype());
+  return mm + pointwise(meta[0], 3);
 }
 
 // func: arange(Scalar end, *, ScalarType? dtype=None, Layout? layout=None,
@@ -149,12 +151,13 @@ inline Polynomial transform_impl<Operator::bmm>(
   // matrices. If `self` is a (b x n x m) tensor and `mat2` is a (b x m x p)
   // tensor, then it produces a (b x n x p) tensor with 2 x b x n x m x p FLOPs.
   CHECK(std::cmp_equal(args.size(), 2));
+  CHECK(std::cmp_equal(meta.size(), 1));
 
   const auto self = args[0].shape();
   CHECK(std::cmp_equal(self.size(), 3));
 
   const auto inner = polynomial(self[2]);
-  return 2 * inner * numel(meta.shape()) * polynomial(meta.dtype());
+  return 2 * inner * numel(meta[0].shape()) * polynomial(meta[0].dtype());
 }
 
 // func: cat(Tensor[] tensors, int dim=0) -> Tensor
@@ -310,14 +313,16 @@ inline Polynomial transform_impl<Operator::linear>(
   // linear applies a linear transformation to `input`; i.e., the product of
   // `input` and the transpose of `weight`, plus `bias` if given.
   CHECK(std::cmp_equal(args.size(), 2) || std::cmp_equal(args.size(), 3));
+  CHECK(std::cmp_equal(meta.size(), 1));
 
   const auto weight = args[1].shape();
   CHECK(!weight.empty());
   const auto in_features = weight[weight.size() - 1];
 
   const auto inner = polynomial(in_features);
-  const auto mm = 2 * inner * numel(meta.shape()) * polynomial(meta.dtype());
-  return std::cmp_equal(args.size(), 2) ? mm : mm + pointwise(meta);
+  const auto mm =
+      2 * inner * numel(meta[0].shape()) * polynomial(meta[0].dtype());
+  return std::cmp_equal(args.size(), 2) ? mm : mm + pointwise(meta[0]);
 }
 
 // func: lt.Tensor(Tensor self, Tensor other) -> Tensor
@@ -348,12 +353,13 @@ inline Polynomial transform_impl<Operator::matmul>(
   // including dot, matrix-vector, matrix-matrix and batched matrix-matrix
   // products with broadcasting of the batch dimensions.
   CHECK(std::cmp_equal(args.size(), 2));
+  CHECK(std::cmp_equal(meta.size(), 1));
 
   const auto self = args[0].shape();
   CHECK(!self.empty());
 
   const auto inner = polynomial(self[self.size() - 1]);
-  return 2 * inner * numel(meta.shape()) * polynomial(meta.dtype());
+  return 2 * inner * numel(meta[0].shape()) * polynomial(meta[0].dtype());
 }
 
 // func: max.other(Tensor self, Tensor other) -> Tensor
