@@ -46,16 +46,16 @@ inline Polynomial pointwise(
 }
 
 inline Polynomial pointwise(
-    TensorMetadata meta, Polynomial::value_type ops_per_element = 1) noexcept {
-  return pointwise(meta.shape(), meta.dtype(), ops_per_element);
+    FakeTensor tensor, Polynomial::value_type ops_per_element = 1) noexcept {
+  return pointwise(tensor.shape(), tensor.dtype(), ops_per_element);
 }
 
 // This is a base template for implementing symbolic transformations for each
 // node in a computational graph; calling this means that the program is
 // ill-formed and should fail to compile.
 template <Operator>
-Polynomial transform_impl(Vector<TensorMetadata>,
-                          TensorMetadata) noexcept = delete;
+Polynomial transform_impl(Vector<FakeTensor>,
+                          Vector<FakeTensor>) noexcept = delete;
 
 // Disable unused parameter warnings so we are allowed to avoid repeated use of
 // the unused attribute (standard `[[maybe_unused]]` since C++17, otherwise
@@ -78,7 +78,7 @@ Polynomial transform_impl(Vector<TensorMetadata>,
 //                MemoryFormat? memory_format=None) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::_to_copy>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // _to_copy copies a tensor, so technically it has zero FLOPs.
   return noop();
 }
@@ -86,7 +86,7 @@ inline Polynomial transform_impl<Operator::_to_copy>(
 // func: _unsafe_view(Tensor self, SymInt[] size) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::_unsafe_view>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // _unsafe_view is a tensor view operation, so technically it has zero FLOPs.
   return noop();
 }
@@ -94,7 +94,7 @@ inline Polynomial transform_impl<Operator::_unsafe_view>(
 // func: add.Tensor(Tensor self, Tensor other, *, Scalar alpha=1) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::add_tensor>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // add.Tensor adds `other`, scaled by `alpha`, to `self`.
   return pointwise(meta, 2);
 }
@@ -103,7 +103,7 @@ inline Polynomial transform_impl<Operator::add_tensor>(
 //             Scalar alpha=1) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::addmm>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // addmm performs a matrix multiplication of the matrices `mat1` and `mat2`.
   // The matrix `self` is added to the final result. `alpha` and `beta` are
   // scaling factors on matrix product between `mat1` and `mat2` and the added
@@ -124,7 +124,7 @@ inline Polynomial transform_impl<Operator::addmm>(
 //              Device? device=None, bool? pin_memory=None) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::arange>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // arange returns a tensor with values from the interval [0, `end`).
   return pointwise(meta, 2);
 }
@@ -134,7 +134,7 @@ inline Polynomial transform_impl<Operator::arange>(
 //                    bool? pin_memory=None) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::arange_start>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // arange.start returns a tensor with values from the interval
   // [`start`, `end`).
   return pointwise(meta, 2);
@@ -142,8 +142,8 @@ inline Polynomial transform_impl<Operator::arange_start>(
 
 // func: bmm(Tensor self, Tensor mat2) -> Tensor
 template <>
-inline Polynomial transform_impl<Operator::bmm>(Vector<TensorMetadata> args,
-                                                TensorMetadata meta) noexcept {
+inline Polynomial transform_impl<Operator::bmm>(
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // bmm performs a batch matrix-matrix product of matrices `self` and `mat2`.
   // `self` and `mat2` must be 3-D tensors each containing the same number of
   // matrices. If `self` is a (b x n x m) tensor and `mat2` is a (b x m x p)
@@ -159,8 +159,8 @@ inline Polynomial transform_impl<Operator::bmm>(Vector<TensorMetadata> args,
 
 // func: cat(Tensor[] tensors, int dim=0) -> Tensor
 template <>
-inline Polynomial transform_impl<Operator::cat>(Vector<TensorMetadata> args,
-                                                TensorMetadata meta) noexcept {
+inline Polynomial transform_impl<Operator::cat>(
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // cat concatenates tensors in the given dimension, so it has zero FLOPs.
   return noop();
 }
@@ -168,15 +168,15 @@ inline Polynomial transform_impl<Operator::cat>(Vector<TensorMetadata> args,
 // func: clone(Tensor self, *, MemoryFormat? memory_format=None) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::clone>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // clone copies a tensor, so technically it has zero FLOPs.
   return noop();
 }
 
 // func: cos(Tensor self) -> Tensor
 template <>
-inline Polynomial transform_impl<Operator::cos>(Vector<TensorMetadata> args,
-                                                TensorMetadata meta) noexcept {
+inline Polynomial transform_impl<Operator::cos>(
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // cos returns a new tensor with the cosine of the elements of `self`.
   CHECK(std::cmp_equal(args.size(), 1));
 
@@ -186,7 +186,7 @@ inline Polynomial transform_impl<Operator::cos>(Vector<TensorMetadata> args,
 // func: cumsum(Tensor self, int dim, *, ScalarType? dtype=None) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::cumsum>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // cumsum returns the cumulative sum of elements of `self` in the dimension
   // `dim`.
   //
@@ -201,7 +201,7 @@ inline Polynomial transform_impl<Operator::cumsum>(
 // func: detach(Tensor(a) self) -> Tensor(a)
 template <>
 inline Polynomial transform_impl<Operator::detach>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // detach is a tensor view operation, so technically it has zero FLOPs.
   return noop();
 }
@@ -209,7 +209,7 @@ inline Polynomial transform_impl<Operator::detach>(
 // func: div.Tensor(Tensor self, Tensor other) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::div_tensor>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // div divides each element of `self` by the corresponding element of `other`.
   return pointwise(meta);
 }
@@ -217,7 +217,7 @@ inline Polynomial transform_impl<Operator::div_tensor>(
 // func: dropout(Tensor input, float p, bool train) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::dropout>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // dropout randomly zeroes some elements of `input` with probability `p`.
   CHECK(std::cmp_equal(args.size(), 1));
 
@@ -228,7 +228,7 @@ inline Polynomial transform_impl<Operator::dropout>(
 //                 bool scale_grad_by_freq=False, bool sparse=False) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::embedding>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // embedding is a dictionary lookup, so technically it has zero FLOPs.
   return noop();
 }
@@ -237,7 +237,7 @@ inline Polynomial transform_impl<Operator::embedding>(
 //              bool implicit=False) -> Tensor(a)
 template <>
 inline Polynomial transform_impl<Operator::expand>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // expand is a tensor view operation, so technically it has zero FLOPs.
   return noop();
 }
@@ -246,16 +246,16 @@ inline Polynomial transform_impl<Operator::expand>(
 //            Layout? layout=None, Device? device=None,
 //            bool? pin_memory=None) -> Tensor
 template <>
-inline Polynomial transform_impl<Operator::full>(Vector<TensorMetadata> args,
-                                                 TensorMetadata meta) noexcept {
+inline Polynomial transform_impl<Operator::full>(
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // full creates a tensor, so technically it has zero FLOPs.
   return noop();
 }
 
 // func: gelu(Tensor self, *, str approximate='none') -> Tensor
 template <>
-inline Polynomial transform_impl<Operator::gelu>(Vector<TensorMetadata> args,
-                                                 TensorMetadata meta) noexcept {
+inline Polynomial transform_impl<Operator::gelu>(
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // gelu applies the gaussian error linear unit (GELU) function to `self` in
   // element-wise.
   CHECK(std::cmp_equal(args.size(), 1));
@@ -266,7 +266,7 @@ inline Polynomial transform_impl<Operator::gelu>(Vector<TensorMetadata> args,
 // func: gt.Tensor(Tensor self, Tensor other) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::gt_tensor>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // gt.Tensor compares `self` and `other` in element-wise.
   CHECK(std::cmp_equal(args.size(), 2));
 
@@ -279,7 +279,7 @@ inline Polynomial transform_impl<Operator::gt_tensor>(
 //                  bool cudnn_enable=True) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::layer_norm>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // layer_norm applies layer normalization over the last dimensions of `input`
   // given by `normalized_shape`, followed by an element-wise affine transform
   // with `weight` and `bias` if given.
@@ -298,7 +298,7 @@ inline Polynomial transform_impl<Operator::layer_norm>(
 // func: lift_fresh_copy(Tensor self) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::lift_fresh_copy>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // lift_fresh_copy copies a tensor, so technically it has zero FLOPs.
   return noop();
 }
@@ -306,7 +306,7 @@ inline Polynomial transform_impl<Operator::lift_fresh_copy>(
 // func: linear(Tensor input, Tensor weight, Tensor? bias=None) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::linear>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // linear applies a linear transformation to `input`; i.e., the product of
   // `input` and the transpose of `weight`, plus `bias` if given.
   CHECK(std::cmp_equal(args.size(), 2) || std::cmp_equal(args.size(), 3));
@@ -323,7 +323,7 @@ inline Polynomial transform_impl<Operator::linear>(
 // func: lt.Tensor(Tensor self, Tensor other) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::lt_tensor>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // lt.Tensor compares `self` and `other` in element-wise.
   CHECK(std::cmp_equal(args.size(), 2));
 
@@ -334,7 +334,7 @@ inline Polynomial transform_impl<Operator::lt_tensor>(
 // func: masked_fill.Scalar(Tensor self, Tensor mask, Scalar value) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::masked_fill_scalar>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // masked_fill.Scalar is an element-wise selection between `self` and `value`
   // according to `mask`, so it has zero FLOPs.
   return noop();
@@ -343,7 +343,7 @@ inline Polynomial transform_impl<Operator::masked_fill_scalar>(
 // func: matmul(Tensor self, Tensor other) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::matmul>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // matmul computes the matrix product of two tensors `self` and `other`
   // including dot, matrix-vector, matrix-matrix and batched matrix-matrix
   // products with broadcasting of the batch dimensions.
@@ -359,7 +359,7 @@ inline Polynomial transform_impl<Operator::matmul>(
 // func: max.other(Tensor self, Tensor other) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::max_other>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // max.other computes the element-wise maximum of `self` and `other`.
   return pointwise(meta);
 }
@@ -368,7 +368,7 @@ inline Polynomial transform_impl<Operator::max_other>(
 //                ScalarType? dtype=None) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::mean_dim>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // mean.dim returns the mean value of each row of `self` in the given
   // dimension `dim`.
   CHECK(std::cmp_equal(args.size(), 1));
@@ -379,7 +379,7 @@ inline Polynomial transform_impl<Operator::mean_dim>(
 // func: mul.Tensor(Tensor self, Tensor other) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::mul_tensor>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // mul.Tensor multiplies `self` by `other` in element-wise.
   //
   // NOTE: As shown above, mul.Tensor gets two tensor arguments but we have
@@ -394,8 +394,8 @@ inline Polynomial transform_impl<Operator::mul_tensor>(
 
 // func: neg(Tensor self) -> Tensor
 template <>
-inline Polynomial transform_impl<Operator::neg>(Vector<TensorMetadata> args,
-                                                TensorMetadata meta) noexcept {
+inline Polynomial transform_impl<Operator::neg>(
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // neg returns a new tensor with the negative of the elements of `self`.
   CHECK(std::cmp_equal(args.size(), 1));
 
@@ -405,8 +405,8 @@ inline Polynomial transform_impl<Operator::neg>(Vector<TensorMetadata> args,
 // func: ones(SymInt[] size, *, ScalarType? dtype=None, Layout? layout=None,
 //            Device? device=None, bool? pin_memory=None) -> Tensor
 template <>
-inline Polynomial transform_impl<Operator::ones>(Vector<TensorMetadata> args,
-                                                 TensorMetadata meta) noexcept {
+inline Polynomial transform_impl<Operator::ones>(
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // ones creates a tensor, so technically it has zero FLOPs.
   return noop();
 }
@@ -416,7 +416,7 @@ inline Polynomial transform_impl<Operator::ones>(Vector<TensorMetadata> args,
 //                 MemoryFormat? memory_format=None) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::ones_like>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // ones_like creates a tensor, so technically it has zero FLOPs.
   return noop();
 }
@@ -424,7 +424,7 @@ inline Polynomial transform_impl<Operator::ones_like>(
 // func: permute(Tensor(a) self, int[] dims) -> Tensor(a)
 template <>
 inline Polynomial transform_impl<Operator::permute>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // permute is a tensor view operation, so technically it has zero FLOPs.
   return noop();
 }
@@ -432,7 +432,7 @@ inline Polynomial transform_impl<Operator::permute>(
 // func: pow.Tensor_Scalar(Tensor self, Scalar exponent) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::pow_tensor_scalar>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // pow.Tensor_Scalar takes the power of each element in `self` with
   // `exponent`.
   return pointwise(meta);
@@ -440,8 +440,8 @@ inline Polynomial transform_impl<Operator::pow_tensor_scalar>(
 
 // func: relu(Tensor self) -> Tensor
 template <>
-inline Polynomial transform_impl<Operator::relu>(Vector<TensorMetadata> args,
-                                                 TensorMetadata meta) noexcept {
+inline Polynomial transform_impl<Operator::relu>(
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // relu applies the rectified linear unit (ReLU) function to `self` in
   // element-wise.
   CHECK(std::cmp_equal(args.size(), 1));
@@ -452,7 +452,7 @@ inline Polynomial transform_impl<Operator::relu>(Vector<TensorMetadata> args,
 // func: rsqrt(Tensor self) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::rsqrt>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // rsqrt computes the element-wise reciprocal square root of `self`.
   CHECK(std::cmp_equal(args.size(), 1));
 
@@ -462,15 +462,15 @@ inline Polynomial transform_impl<Operator::rsqrt>(
 // func: rsub.Scalar(Tensor self, Scalar other, Scalar alpha=1) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::rsub_scalar>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // rsub.Scalar subtracts `self`, scaled by `alpha`, from `other`.
   return pointwise(meta, 2);
 }
 
 // func: silu(Tensor self) -> Tensor
 template <>
-inline Polynomial transform_impl<Operator::silu>(Vector<TensorMetadata> args,
-                                                 TensorMetadata meta) noexcept {
+inline Polynomial transform_impl<Operator::silu>(
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // silu applies the sigmoid linear unit (SiLU) function to `self` in
   // element-wise.
   CHECK(std::cmp_equal(args.size(), 1));
@@ -480,8 +480,8 @@ inline Polynomial transform_impl<Operator::silu>(Vector<TensorMetadata> args,
 
 // func: sin(Tensor self) -> Tensor
 template <>
-inline Polynomial transform_impl<Operator::sin>(Vector<TensorMetadata> args,
-                                                TensorMetadata meta) noexcept {
+inline Polynomial transform_impl<Operator::sin>(
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // sin returns a new tensor with the sine of the elements in `self`.
   CHECK(std::cmp_equal(args.size(), 1));
 
@@ -492,7 +492,7 @@ inline Polynomial transform_impl<Operator::sin>(Vector<TensorMetadata> args,
 //                    SymInt? end=None, SymInt step=1) -> Tensor(a)
 template <>
 inline Polynomial transform_impl<Operator::slice_tensor>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // slice.Tensor is a tensor view operation, so technically it has zero FLOPs.
   return noop();
 }
@@ -500,26 +500,27 @@ inline Polynomial transform_impl<Operator::slice_tensor>(
 // func: softmax.int(Tensor self, int dim, ScalarType? dtype=None) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::softmax_int>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // softmax.int applies the softmax function to `self`.
   //
   // NOTE: softmax.int requires five FLOPs for each element.
   // Approximate FLOPs breakdown can be found at:
   // https://github.com/tensorflow/tensorflow/blob/v2.18.0/tensorflow/python/profiler/internal/flops_registry.py
   CHECK(std::cmp_equal(args.size(), 1));
+  CHECK(std::cmp_equal(meta.size(), 1));
 
   const auto half_to_float = args[0].dtype() == ScalarType::float16 &&
-                             meta.dtype() == ScalarType::float32;
+                             meta[0].dtype() == ScalarType::float32;
 
   return pointwise(args[0].shape(),
-                   half_to_float ? args[0].dtype() : meta.dtype(), 5);
+                   half_to_float ? args[0].dtype() : meta[0].dtype(), 5);
 }
 
 // func: split.Tensor(Tensor(a -> *) self, SymInt split_size,
 //                    int dim=0) -> Tensor(a)[]
 template <>
 inline Polynomial transform_impl<Operator::split_tensor>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // split.Tensor splits a tensor into chunks, so technically it has zero FLOPs.
   return noop();
 }
@@ -527,7 +528,7 @@ inline Polynomial transform_impl<Operator::split_tensor>(
 // func: sub.Tensor(Tensor self, Tensor other, *, Scalar alpha=1) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::sub_tensor>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // sub.Tensor subtracts `other`, scaled by `alpha`, from `self`.
   //
   // NOTE: As in the case of mul.Tensor, we have found that sub.Scalar is
@@ -539,8 +540,8 @@ inline Polynomial transform_impl<Operator::sub_tensor>(
 
 // func: tanh(Tensor self) -> Tensor
 template <>
-inline Polynomial transform_impl<Operator::tanh>(Vector<TensorMetadata> args,
-                                                 TensorMetadata meta) noexcept {
+inline Polynomial transform_impl<Operator::tanh>(
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // tanh applies the hyperbolic tangent (tanh) function to `self` in
   // element-wise.
   CHECK(std::cmp_equal(args.size(), 1));
@@ -551,23 +552,23 @@ inline Polynomial transform_impl<Operator::tanh>(Vector<TensorMetadata> args,
 // func: transpose.int(Tensor(a) self, int dim0, int dim1) -> Tensor(a)
 template <>
 inline Polynomial transform_impl<Operator::transpose_int>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // transpose.int is a dimension swap, so technically it has zero FLOPs.
   return noop();
 }
 
 // func: tril(Tensor self, int diagonal=0) -> Tensor
 template <>
-inline Polynomial transform_impl<Operator::tril>(Vector<TensorMetadata> args,
-                                                 TensorMetadata meta) noexcept {
+inline Polynomial transform_impl<Operator::tril>(
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // tril is a masking operation, so technically it has zero FLOPs.
   return noop();
 }
 
 // func: triu(Tensor self, int diagonal=0) -> Tensor
 template <>
-inline Polynomial transform_impl<Operator::triu>(Vector<TensorMetadata> args,
-                                                 TensorMetadata meta) noexcept {
+inline Polynomial transform_impl<Operator::triu>(
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // triu is a masking operation, so technically it has zero FLOPs.
   return noop();
 }
@@ -575,7 +576,7 @@ inline Polynomial transform_impl<Operator::triu>(Vector<TensorMetadata> args,
 // func: type_as(Tensor self, Tensor other) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::type_as>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // type_as is a casting operation, so technically it has zero FLOPs.
   return noop();
 }
@@ -583,7 +584,7 @@ inline Polynomial transform_impl<Operator::type_as>(
 // func: unsqueeze(Tensor(a) self, int dim) -> Tensor(a)
 template <>
 inline Polynomial transform_impl<Operator::unsqueeze>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // unsqueeze inserts a singleton dimension at the specified position, so it
   // has zero FLOPs.
   return noop();
@@ -591,8 +592,8 @@ inline Polynomial transform_impl<Operator::unsqueeze>(
 
 // func: view(Tensor(a) self, SymInt[] size) -> Tensor(a)
 template <>
-inline Polynomial transform_impl<Operator::view>(Vector<TensorMetadata> args,
-                                                 TensorMetadata meta) noexcept {
+inline Polynomial transform_impl<Operator::view>(
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // view is a tensor view operation, so technically it has zero FLOPs.
   //
   // See https://pytorch.org/docs/stable/tensor_view.html.
@@ -602,7 +603,7 @@ inline Polynomial transform_impl<Operator::view>(Vector<TensorMetadata> args,
 // func: where.ScalarSelf(Tensor condition, Scalar self, Tensor other) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::where_scalarself>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // where.ScalarSelf is an element-wise selection between `self` and `other`
   // according to `condition`, so it has zero FLOPs.
   return noop();
@@ -611,7 +612,7 @@ inline Polynomial transform_impl<Operator::where_scalarself>(
 // func: where.self(Tensor condition, Tensor self, Tensor other) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::where_self>(
-    Vector<TensorMetadata> args, TensorMetadata meta) noexcept {
+    Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // where.self is an element-wise selection between `self` and `other`
   // according to `condition`, so it has zero FLOPs.
   return noop();
@@ -640,8 +641,8 @@ inline Polynomial transform_impl<Operator::where_self>(
 // We provide only a handful of ATen operator set for now. The operator set is
 // under development and more operators will be added in the future. For
 // expanding the operator set, please refer to the note above.
-inline Polynomial transform(Operator target, Vector<TensorMetadata> args,
-                            TensorMetadata meta) noexcept {
+inline Polynomial transform(Operator target, Vector<FakeTensor> args,
+                            Vector<FakeTensor> meta) noexcept {
   CHECK(flatbuffers::IsInRange(target, Operator::MIN, Operator::MAX));
 
   switch (target) {
