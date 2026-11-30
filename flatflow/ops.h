@@ -96,7 +96,9 @@ template <>
 inline Polynomial transform_impl<Operator::add_tensor>(
     Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // add.Tensor adds `other`, scaled by `alpha`, to `self`.
-  return pointwise(meta, 2);
+  CHECK(std::cmp_equal(meta.size(), 1));
+
+  return pointwise(meta[0], 2);
 }
 
 // func: addmm(Tensor self, Tensor mat1, Tensor mat2, *, Scalar beta=1,
@@ -128,7 +130,9 @@ template <>
 inline Polynomial transform_impl<Operator::arange>(
     Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // arange returns a tensor with values from the interval [0, `end`).
-  return pointwise(meta, 2);
+  CHECK(std::cmp_equal(meta.size(), 1));
+
+  return pointwise(meta[0], 2);
 }
 
 // func: arange.start(Scalar start, Scalar end, *, ScalarType? dtype=None,
@@ -139,7 +143,9 @@ inline Polynomial transform_impl<Operator::arange_start>(
     Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // arange.start returns a tensor with values from the interval
   // [`start`, `end`).
-  return pointwise(meta, 2);
+  CHECK(std::cmp_equal(meta.size(), 1));
+
+  return pointwise(meta[0], 2);
 }
 
 // func: bmm(Tensor self, Tensor mat2) -> Tensor
@@ -194,11 +200,13 @@ inline Polynomial transform_impl<Operator::cumsum>(
   // `dim`.
   //
   // NOTE: The exact number of FLOPs depends on `dim` which cannot be deduced
-  // from the tensor metadata since cumsum always returns a tensor with the same
-  // shape as `self`; the exact number of FLOPs can be obtained by subtracting
-  // one from the corresponding dimension and then multiplying the size of the
-  // remaining dimensions, but here we ignore that subtraction.
-  return pointwise(meta);
+  // from the metadata for tensors since cumsum always returns a tensor with the
+  // same shape as `self`; the exact number of FLOPs can be obtained by
+  // subtracting one from the corresponding dimension and then multiplying the
+  // size of remaining dimensions, but here we ignore that subtraction.
+  CHECK(std::cmp_equal(meta.size(), 1));
+
+  return pointwise(meta[0]);
 }
 
 // func: detach(Tensor(a) self) -> Tensor(a)
@@ -213,8 +221,11 @@ inline Polynomial transform_impl<Operator::detach>(
 template <>
 inline Polynomial transform_impl<Operator::div_tensor>(
     Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
-  // div divides each element of `self` by the corresponding element of `other`.
-  return pointwise(meta);
+  // div.Tensor divides each element of `self` by the corresponding element of
+  // `other`.
+  CHECK(std::cmp_equal(meta.size(), 1));
+
+  return pointwise(meta[0]);
 }
 
 // func: dropout(Tensor input, float p, bool train) -> Tensor
@@ -259,7 +270,7 @@ inline Polynomial transform_impl<Operator::full>(
 template <>
 inline Polynomial transform_impl<Operator::gelu>(
     Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
-  // gelu applies the gaussian error linear unit (GELU) function to `self` in
+  // gelu applies the gaussian error linear unit (GELU) function to `self`
   // element-wise.
   CHECK(std::cmp_equal(args.size(), 1));
 
@@ -270,11 +281,12 @@ inline Polynomial transform_impl<Operator::gelu>(
 template <>
 inline Polynomial transform_impl<Operator::gt_tensor>(
     Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
-  // gt.Tensor compares `self` and `other` in element-wise.
+  // gt.Tensor compares `self` and `other` element-wise.
   CHECK(std::cmp_equal(args.size(), 2));
+  CHECK(std::cmp_equal(meta.size(), 1));
 
   const auto dtype = promote_types(args[0].dtype(), args[1].dtype());
-  return pointwise(meta.shape(), dtype);
+  return pointwise(meta[0].shape(), dtype);
 }
 
 // func: layer_norm(Tensor input, SymInt[] normalized_shape,
@@ -329,11 +341,12 @@ inline Polynomial transform_impl<Operator::linear>(
 template <>
 inline Polynomial transform_impl<Operator::lt_tensor>(
     Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
-  // lt.Tensor compares `self` and `other` in element-wise.
+  // lt.Tensor compares `self` and `other` element-wise.
   CHECK(std::cmp_equal(args.size(), 2));
+  CHECK(std::cmp_equal(meta.size(), 1));
 
   const auto dtype = promote_types(args[0].dtype(), args[1].dtype());
-  return pointwise(meta.shape(), dtype);
+  return pointwise(meta[0].shape(), dtype);
 }
 
 // func: masked_fill.Scalar(Tensor self, Tensor mask, Scalar value) -> Tensor
@@ -367,7 +380,9 @@ template <>
 inline Polynomial transform_impl<Operator::max_other>(
     Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // max.other computes the element-wise maximum of `self` and `other`.
-  return pointwise(meta);
+  CHECK(std::cmp_equal(meta.size(), 1));
+
+  return pointwise(meta[0]);
 }
 
 // func: mean.dim(Tensor self, int[1]? dim, bool keepdim=False, *,
@@ -378,15 +393,16 @@ inline Polynomial transform_impl<Operator::mean_dim>(
   // mean.dim returns the mean value of each row of `self` in the given
   // dimension `dim`.
   CHECK(std::cmp_equal(args.size(), 1));
+  CHECK(std::cmp_equal(meta.size(), 1));
 
-  return pointwise(args[0].shape(), meta.dtype());
+  return pointwise(args[0].shape(), meta[0].dtype());
 }
 
 // func: mul.Tensor(Tensor self, Tensor other) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::mul_tensor>(
     Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
-  // mul.Tensor multiplies `self` by `other` in element-wise.
+  // mul.Tensor multiplies `self` by `other` element-wise.
   //
   // NOTE: As shown above, mul.Tensor gets two tensor arguments but we have
   // found that there is a bug during symbolic tracing where mul.Scalar is
@@ -395,7 +411,9 @@ inline Polynomial transform_impl<Operator::mul_tensor>(
   // difficult to trace FLOPs with input shapes alone; mul.Tensor has the same
   // FLOPs as mul.Scalar, and we leverage the output shape that reflects the
   // broadcasting.
-  return pointwise(meta);
+  CHECK(std::cmp_equal(meta.size(), 1));
+
+  return pointwise(meta[0]);
 }
 
 // func: neg(Tensor self) -> Tensor
@@ -441,14 +459,16 @@ inline Polynomial transform_impl<Operator::pow_tensor_scalar>(
     Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // pow.Tensor_Scalar takes the power of each element in `self` with
   // `exponent`.
-  return pointwise(meta);
+  CHECK(std::cmp_equal(meta.size(), 1));
+
+  return pointwise(meta[0]);
 }
 
 // func: relu(Tensor self) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::relu>(
     Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
-  // relu applies the rectified linear unit (ReLU) function to `self` in
+  // relu applies the rectified linear unit (ReLU) function to `self`
   // element-wise.
   CHECK(std::cmp_equal(args.size(), 1));
 
@@ -470,14 +490,16 @@ template <>
 inline Polynomial transform_impl<Operator::rsub_scalar>(
     Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // rsub.Scalar subtracts `self`, scaled by `alpha`, from `other`.
-  return pointwise(meta, 2);
+  CHECK(std::cmp_equal(meta.size(), 1));
+
+  return pointwise(meta[0], 2);
 }
 
 // func: silu(Tensor self) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::silu>(
     Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
-  // silu applies the sigmoid linear unit (SiLU) function to `self` in
+  // silu applies the sigmoid linear unit (SiLU) function to `self`
   // element-wise.
   CHECK(std::cmp_equal(args.size(), 1));
 
@@ -541,15 +563,16 @@ inline Polynomial transform_impl<Operator::sub_tensor>(
   // replaced by sub.Tensor with a single argument due to constant folding.
   // sub.Tensor also supports broadcasting to a common shape, necessitating the
   // use of output shape.
-  return pointwise(meta, 2);
+  CHECK(std::cmp_equal(meta.size(), 1));
+
+  return pointwise(meta[0], 2);
 }
 
 // func: tanh(Tensor self) -> Tensor
 template <>
 inline Polynomial transform_impl<Operator::tanh>(
     Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
-  // tanh applies the hyperbolic tangent (tanh) function to `self` in
-  // element-wise.
+  // tanh applies the hyperbolic tangent (tanh) function to `self` element-wise.
   CHECK(std::cmp_equal(args.size(), 1));
 
   return pointwise(args[0]);
@@ -602,7 +625,7 @@ inline Polynomial transform_impl<Operator::view>(
     Vector<FakeTensor> args, Vector<FakeTensor> meta) noexcept {
   // view is a tensor view operation, so technically it has zero FLOPs.
   //
-  // See https://pytorch.org/docs/stable/tensor_view.html.
+  // See https://docs.pytorch.org/docs/stable/tensor_view.html.
   return noop();
 }
 
@@ -632,7 +655,7 @@ inline Polynomial transform_impl<Operator::where_self>(
 //    FlatBuffers schema, i.e., `flatflow/ops/operator.fbs`. The enumerator
 //    values are recommended to be sorted in order of their original operator
 //    names (not the enumerator values themselves) for searching convenience.
-//  - Second, generate codes from the updated schema by running `make generate`
+//  - Second, generate code from the updated schema by running `make generate`
 //    in the root directory of this source tree. This will create
 //    `flatflow/ops/operator_generated.h`, etc.
 //  - Third, add a template specialization of `transform_impl` for the new
@@ -644,9 +667,9 @@ inline Polynomial transform_impl<Operator::where_self>(
 //
 // CAVEATS
 //
-// We provide only a handful of ATen operator set for now. The operator set is
-// under development and more operators will be added in the future. For
-// expanding the operator set, please refer to the note above.
+// We provide only a handful of ATen operators for now. The operator set is
+// under development and more operators will be added in the future.
+// For expanding the operator set, please refer to the note above.
 inline Polynomial transform(Operator target, Vector<FakeTensor> args,
                             Vector<FakeTensor> meta) noexcept {
   CHECK(flatbuffers::IsInRange(target, Operator::MIN, Operator::MAX));
