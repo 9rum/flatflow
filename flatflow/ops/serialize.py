@@ -7,7 +7,7 @@ from operator import attrgetter
 import flatbuffers
 import torch
 from torch._ops import HigherOrderOperator, OpOverload
-from torch.fx.experimental.symbolic_shapes import is_accessor_node, is_concrete_int
+from torch.fx.experimental.symbolic_shapes import is_concrete_int
 from torch.utils._pytree import tree_leaves
 
 from flatflow.ops.graph_generated import (
@@ -52,6 +52,20 @@ class UnsupportedOperatorWarning(UserWarning):
         )
 
 
+def _is_accessor_node(node: torch.fx.Node) -> bool:
+    return node.target in (
+        torch.ops.aten.sym_size,
+        torch.ops.aten.sym_size.default,
+        torch.ops.aten.sym_size.int,
+        torch.ops.aten.sym_stride,
+        torch.ops.aten.sym_stride.default,
+        torch.ops.aten.sym_stride.int,
+        torch.ops.aten.sym_storage_offset,
+        torch.ops.aten.sym_storage_offset.default,
+        torch.ops.aten.sym_numel.default,
+    )
+
+
 def _walk(gm: torch.fx.GraphModule) -> Iterator[torch.fx.Node]:
     for node in gm.graph.nodes:
         if node.op == "call_function":
@@ -61,7 +75,7 @@ def _walk(gm: torch.fx.GraphModule) -> Iterator[torch.fx.Node]:
                         submodule = attrgetter(arg.target)(gm)  # type: ignore[arg-type]
                         if isinstance(submodule, torch.fx.GraphModule):
                             yield from _walk(submodule)
-            elif not is_accessor_node(node) and isinstance(node.target, OpOverload):
+            elif not _is_accessor_node(node) and isinstance(node.target, OpOverload):
                 yield node
 
 
