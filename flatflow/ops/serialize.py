@@ -54,13 +54,10 @@ class UnsupportedOperatorWarning(UserWarning):
 
 def _is_accessor_node(node: torch.fx.Node) -> bool:
     return node.target in (
-        torch.ops.aten.sym_size,
         torch.ops.aten.sym_size.default,
         torch.ops.aten.sym_size.int,
-        torch.ops.aten.sym_stride,
         torch.ops.aten.sym_stride.default,
         torch.ops.aten.sym_stride.int,
-        torch.ops.aten.sym_storage_offset,
         torch.ops.aten.sym_storage_offset.default,
         torch.ops.aten.sym_numel.default,
     )
@@ -75,7 +72,7 @@ def _walk(gm: torch.fx.GraphModule) -> Iterator[torch.fx.Node]:
                         submodule = attrgetter(arg.target)(gm)  # type: ignore[arg-type]
                         if isinstance(submodule, torch.fx.GraphModule):
                             yield from _walk(submodule)
-            elif not _is_accessor_node(node) and isinstance(node.target, OpOverload):
+            elif isinstance(node.target, OpOverload) and not _is_accessor_node(node):
                 yield node
 
 
