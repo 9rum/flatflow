@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-#ifndef FLATFLOW_OPS_SCALAR_TYPE_H_
-#define FLATFLOW_OPS_SCALAR_TYPE_H_
+#pragma once
 
 #include <array>
 #include <format>
@@ -104,5 +103,3 @@ constexpr ScalarType promote_types(ScalarType lhs, ScalarType rhs) noexcept {
 }
 
 }  // namespace flatflow
-
-#endif  // FLATFLOW_OPS_SCALAR_TYPE_H_

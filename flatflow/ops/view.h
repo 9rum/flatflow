@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-#ifndef FLATFLOW_OPS_VIEW_H_
-#define FLATFLOW_OPS_VIEW_H_
+#pragma once
 
 #include <cstdint>
 #include <type_traits>
@@ -98,5 +97,3 @@ class FakeTensor : public View<flatflow::FakeTensor> {
 
 }  // namespace detail
 }  // namespace flatflow
-
-#endif  // FLATFLOW_OPS_VIEW_H_

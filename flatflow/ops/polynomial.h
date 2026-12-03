@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-#ifndef FLATFLOW_OPS_POLYNOMIAL_H_
-#define FLATFLOW_OPS_POLYNOMIAL_H_
+#pragma once
 
 #include <array>
 #include <cstdint>
@@ -296,5 +295,3 @@ constexpr Polynomial polynomial(ScalarType dtype) noexcept {
 #endif  // defined(__GNUC__) || defined(__clang__)
 
 }  // namespace flatflow
-
-#endif  // FLATFLOW_OPS_POLYNOMIAL_H_

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-#ifndef FLATFLOW_OPS_NUMERIC_H_
-#define FLATFLOW_OPS_NUMERIC_H_
+#pragma once
 
 #include <numeric>
 #include <type_traits>
@@ -50,5 +49,3 @@ constexpr T signum(T num) noexcept {
 }
 
 }  // namespace flatflow
-
-#endif  // FLATFLOW_OPS_NUMERIC_H_

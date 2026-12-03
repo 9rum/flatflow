@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-#ifndef FLATFLOW_OPS_H_
-#define FLATFLOW_OPS_H_
+#pragma once
 
 #include <chrono>
 #include <format>
@@ -830,5 +829,3 @@ inline Polynomial transform(
 }
 
 }  // namespace flatflow
-
-#endif  // FLATFLOW_OPS_H_
