@@ -12,6 +12,7 @@
 #include "gtest/gtest.h"
 
 #include "flatflow/ops/graph_generated.h"
+#include "flatflow/ops/operator_generated.h"
 #include "flatflow/ops/scalar_type_generated.h"
 
 namespace flatflow {
