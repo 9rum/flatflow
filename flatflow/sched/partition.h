@@ -24,10 +24,9 @@ namespace detail {
 // provided by Michiels, Aarts, Korst, van Leeuwen and Spieksma from the paper
 // "Computer-assisted proof of performance ratios for the Differencing Method".
 // See https://www.sciencedirect.com/science/article/pii/S1572528611000508.
-template <typename RandomAccessIterator, typename Proj>
-constexpr void bldm(RandomAccessIterator first, RandomAccessIterator last,
-                    std::iter_difference_t<RandomAccessIterator> k,
-                    Proj proj) noexcept {
+template <typename ForwardIterator, typename Proj>
+void bldm(ForwardIterator first, ForwardIterator last,
+          std::iter_difference_t<ForwardIterator> k, Proj proj) noexcept {
   // TODO: implement BLDM
 }
 
@@ -36,10 +35,9 @@ constexpr void bldm(RandomAccessIterator first, RandomAccessIterator last,
 // Multi-Way Number Partitioning", which is designed for skewed data where BLDM
 // falls short.
 // See https://ijcai.org/proceedings/2011/0122.pdf.
-template <typename RandomAccessIterator, typename Proj>
-constexpr void meld(RandomAccessIterator first, RandomAccessIterator last,
-                    std::iter_difference_t<RandomAccessIterator> k,
-                    Proj proj) noexcept {
+template <typename ForwardIterator, typename Proj>
+void meld(ForwardIterator first, ForwardIterator last,
+          std::iter_difference_t<ForwardIterator> k, Proj proj) noexcept {
   // TODO: implement Meld
 }
 
@@ -74,17 +72,16 @@ enum class Heuristic : uint8_t {
 //    projection `proj`.
 //  - `k` must be positive and divide the number of elements unless the given
 //    range is empty.
-template <typename RandomAccessIterator, typename Proj = std::identity>
-constexpr void partition(RandomAccessIterator first, RandomAccessIterator last,
-                         std::iter_difference_t<RandomAccessIterator> k,
-                         Proj proj = {},
-                         Heuristic heuristic = Heuristic::kMeld) noexcept {
+template <typename ForwardIterator, typename Proj = std::identity>
+void partition(ForwardIterator first, ForwardIterator last,
+               std::iter_difference_t<ForwardIterator> k, Proj proj = {},
+               Heuristic heuristic = Heuristic::kMeld) noexcept {
   if (first == last) {
     return;
   }
 
   CHECK_GT(k, 0);
-  CHECK_EQ((last - first) % k, 0);
+  CHECK_EQ(std::distance(first, last) % k, 0);
 
   switch (heuristic) {
     case Heuristic::kBldm:
