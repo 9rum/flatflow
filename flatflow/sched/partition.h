@@ -2,9 +2,13 @@
 
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <iterator>
+#include <numeric>
+#include <utility>
+#include <vector>
 
 #include "absl/base/optimization.h"
 #include "absl/log/check.h"
@@ -12,6 +16,91 @@
 namespace flatflow {
 
 namespace detail {
+
+// Preallocated storage for the subsets of k-tuples where each subset is a
+// circular forward list identified by its tail.
+template <typename ForwardIterator, typename Proj>
+class Arena {
+ public:
+  constexpr Arena(ForwardIterator first, ForwardIterator last,
+                  Proj proj) noexcept
+      : sums_(std::ranges::distance(first, last)), links_(sums_.size()) {
+    std::ranges::transform(first, last, sums_.begin(), proj);
+    std::iota(links_.begin(), links_.end(),
+              std::iter_difference_t<ForwardIterator>());
+    tails_ = links_;
+  }
+
+ private:
+  template <typename, typename>
+  friend class Tuple;
+
+  std::vector<std::iter_value_t<std::projected<ForwardIterator, Proj>>> sums_;
+  std::vector<std::iter_difference_t<ForwardIterator>> links_;
+  std::vector<std::iter_difference_t<ForwardIterator>> tails_;
+};
+
+// Auxiliary structure for the balanced largest differencing method and its
+// variants.
+template <typename ForwardIterator, typename Proj>
+class Tuple {
+ public:
+  constexpr Tuple(std::iter_difference_t<ForwardIterator> offset,
+                  std::iter_difference_t<ForwardIterator> k,
+                  const Arena<ForwardIterator, Proj> &arena) noexcept
+      : spread_(arena.sums_[arena.tails_[offset + k - 1]] -
+                arena.sums_[arena.tails_[offset]]),
+        offset_(offset) {}
+
+  // Differences `*this` and `other` by joining the subset with the smallest sum
+  // in `*this` with the subset with the largest sum in `other`, the subset with
+  // the second smallest sum in `*this` with the subset with the second largest
+  // sum in `other`, and so on.
+  void fold(Tuple other, std::iter_difference_t<ForwardIterator> k,
+            Arena<ForwardIterator, Proj> &arena) noexcept {
+    for (std::iter_difference_t<ForwardIterator> index = 0; index < k;
+         ++index) {
+      const auto lhs = arena.tails_[offset_ + index];
+      const auto rhs = arena.tails_[other.offset_ + k - 1 - index];
+      std::swap(arena.links_[lhs], arena.links_[rhs]);
+      arena.sums_[lhs] += arena.sums_[rhs];
+    }
+
+    std::ranges::stable_sort(arena.tails_.begin() + offset_,
+                             arena.tails_.begin() + offset_ + k, {},
+                             [&](auto tail) { return arena.sums_[tail]; });
+
+    spread_ = arena.sums_[arena.tails_[offset_ + k - 1]] -
+              arena.sums_[arena.tails_[offset_]];
+  }
+
+  // Permutes the elements in the given range [`first`, `last`) such that the
+  // subsets of `*this` are placed one after another in ascending order of their
+  // subset sums.
+  void permute(ForwardIterator first, ForwardIterator last,
+               std::iter_difference_t<ForwardIterator> k,
+               const Arena<ForwardIterator, Proj> &arena) const noexcept {
+    auto buffer =
+        std::vector(std::move_iterator(first), std::move_iterator(last));
+
+    for (std::iter_difference_t<ForwardIterator> index = 0; index < k;
+         ++index, ++first) {
+      const auto tail = arena.tails_[offset_ + index];
+      for (auto head = arena.links_[tail]; head != tail;
+           head = arena.links_[head], ++first) {
+        *first = std::move(buffer[head]);
+      }
+      *first = std::move(buffer[tail]);
+    }
+  }
+
+  friend constexpr auto operator<=>(const Tuple &,
+                                    const Tuple &) noexcept = default;
+
+ private:
+  std::iter_value_t<std::projected<ForwardIterator, Proj>> spread_;
+  std::iter_difference_t<ForwardIterator> offset_;
+};
 
 // Partitions the elements in the given range [`first`, `last`) into `k` subsets
 // using the balanced largest differencing method (BLDM) from the paper "The
@@ -27,7 +116,42 @@ namespace detail {
 template <typename ForwardIterator, typename Proj>
 void bldm(ForwardIterator first, ForwardIterator last,
           std::iter_difference_t<ForwardIterator> k, Proj proj) noexcept {
-  // TODO: implement BLDM
+  const auto n = std::ranges::distance(first, last);
+
+  auto arena = Arena(first, last, proj);
+
+  auto heap = std::vector<Tuple<ForwardIterator, Proj>>();
+  heap.reserve(n / k);
+
+  // BLDM starts with a sequence of k-tuples, each of which is obtained from the
+  // `k` smallest remaining items.
+  for (std::iter_difference_t<ForwardIterator> offset = 0; offset < n;
+       offset += k) {
+    heap.emplace_back(offset, k, arena);
+  }
+  std::make_heap(heap.begin(), heap.end());
+
+  // Next, the algorithm selects two k-tuples from the sequence, for which the
+  // difference between the maximum and minimum subset sum is largest. These two
+  // k-tuples are combined into a new k-tuple by joining the subset with the
+  // smallest sum in one k-tuple with the subset with the largest sum in another
+  // k-tuple, the subset with the second smallest sum in one k-tuple with the
+  // subset with the second largest sum in another k-tuple, and so on. This
+  // process is called differencing the k-tuples. The combined k-tuple replaces
+  // the two k-tuples in the sequence and we iterate this differencing operation
+  // until only one k-tuple in the sequence remains, which is the final tuple
+  // produced by BLDM.
+  while (1 < heap.size()) {
+    std::pop_heap(heap.begin(), heap.end());
+    auto tuple = heap.back();
+    heap.pop_back();
+    std::pop_heap(heap.begin(), heap.end());
+    tuple.fold(heap.back(), k, arena);
+    heap.back() = tuple;
+    std::push_heap(heap.begin(), heap.end());
+  }
+
+  heap.front().permute(first, last, k, arena);
 }
 
 // Partitions the elements in the given range [`first`, `last`) into `k` subsets
@@ -81,7 +205,7 @@ void partition(ForwardIterator first, ForwardIterator last,
   }
 
   CHECK_GT(k, 0);
-  CHECK_EQ(std::distance(first, last) % k, 0);
+  CHECK_EQ(std::ranges::distance(first, last) % k, 0);
 
   switch (heuristic) {
     case Heuristic::kBldm:
