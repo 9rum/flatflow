@@ -1,4 +1,5 @@
 add_subdirectory(ops)
+add_subdirectory(sched)
 
 add_executable(
   ops_test
