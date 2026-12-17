@@ -1,12 +1,17 @@
 set(ABSL_PROPAGATE_CXX_STD ON)
-add_subdirectory(abseil-cpp)
+add_subdirectory(abseil-cpp EXCLUDE_FROM_ALL)
 
 set(FLATBUFFERS_BUILD_TESTS OFF)
 set(FLATBUFFERS_INSTALL OFF)
-add_subdirectory(flatbuffers)
+add_subdirectory(flatbuffers EXCLUDE_FROM_ALL)
 
 if(FLATFLOW_BUILD_TESTS)
   set(BUILD_GMOCK OFF)
   set(INSTALL_GTEST OFF)
-  add_subdirectory(googletest)
+  add_subdirectory(googletest EXCLUDE_FROM_ALL)
 endif()
+
+set(HWY_ENABLE_EXAMPLES OFF)
+set(HWY_ENABLE_INSTALL OFF)
+set(HWY_ENABLE_TESTS OFF)
+add_subdirectory(highway EXCLUDE_FROM_ALL)
