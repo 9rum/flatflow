@@ -3,6 +3,7 @@
 #pragma once
 
 #include <algorithm>
+#include <compare>  // IWYU pragma: keep
 #include <cstdint>
 #include <functional>
 #include <iterator>
@@ -207,7 +208,7 @@ template <typename ForwardIterator, typename Proj = std::identity>
 void partition(ForwardIterator first, ForwardIterator last,
                std::iter_difference_t<ForwardIterator> k, Proj proj = {},
                Heuristic heuristic = Heuristic::kMeld) noexcept {
-  if (first == last) {
+  if (first == last || k == 1) {
     return;
   }
 
