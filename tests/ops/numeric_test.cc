@@ -73,9 +73,9 @@ static_assert(gcd(INT64_MAX, INT64_MAX) == INT64_MAX);
 // Tests whether `gcd` returns the greatest common divisor where the behavior of
 // `std::gcd` is undefined. This happens if and only if either argument is the
 // minimum representable value of the common type.
-static_assert(gcd(INT64_MIN, 0) == 0x8000000000000000);
+static_assert(gcd(INT64_MIN, 0) == abs(INT64_MIN));
 static_assert(gcd(INT64_MIN, 1) == 1);
-static_assert(gcd(INT64_MIN, INT64_MIN) == 0x8000000000000000);
+static_assert(gcd(INT64_MIN, INT64_MIN) == abs(INT64_MIN));
 static_assert(gcd(INT64_MIN, INT64_MAX) == 1);
 
 // Tests whether `signum` returns the expected sign of the given integer.

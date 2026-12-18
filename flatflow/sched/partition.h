@@ -12,6 +12,9 @@
 
 #include "absl/base/optimization.h"
 #include "absl/log/check.h"
+#include "hwy/base.h"
+#include "hwy/contrib/sort/order.h"
+#include "hwy/contrib/sort/vqsort.h"
 
 namespace flatflow {
 
@@ -23,8 +26,10 @@ template <typename ForwardIterator, typename Proj>
 class Arena {
  public:
   constexpr Arena(ForwardIterator first, ForwardIterator last,
-                  Proj proj) noexcept
-      : sums_(std::ranges::distance(first, last)), links_(sums_.size()) {
+                  std::iter_difference_t<ForwardIterator> k, Proj proj) noexcept
+      : keys_(k),
+        sums_(std::ranges::distance(first, last)),
+        links_(sums_.size()) {
     std::ranges::transform(first, last, sums_.begin(), proj);
     std::iota(links_.begin(), links_.end(),
               std::iter_difference_t<ForwardIterator>());
@@ -35,6 +40,7 @@ class Arena {
   template <typename, typename>
   friend class Tuple;
 
+  std::vector<hwy::uint128_t> keys_;
   std::vector<std::iter_value_t<std::projected<ForwardIterator, Proj>>> sums_;
   std::vector<std::iter_difference_t<ForwardIterator>> links_;
   std::vector<std::iter_difference_t<ForwardIterator>> tails_;
@@ -64,11 +70,12 @@ class Tuple {
       const auto rhs = arena.tails_[other.offset_ + k - 1 - index];
       std::swap(arena.links_[lhs], arena.links_[rhs]);
       arena.sums_[lhs] += arena.sums_[rhs];
+      arena.keys_[index] = hwy::uint128_t(lhs, arena.sums_[lhs] ^ INT64_MIN);
     }
 
-    std::ranges::stable_sort(arena.tails_.begin() + offset_,
-                             arena.tails_.begin() + offset_ + k, {},
-                             [&](auto tail) { return arena.sums_[tail]; });
+    hwy::VQSort(arena.keys_.data(), k, hwy::SortAscending());
+    std::ranges::transform(arena.keys_, arena.tails_.begin() + offset_,
+                           &hwy::uint128_t::lo);
 
     spread_ = arena.sums_[arena.tails_[offset_ + k - 1]] -
               arena.sums_[arena.tails_[offset_]];
@@ -118,7 +125,7 @@ void bldm(ForwardIterator first, ForwardIterator last,
           std::iter_difference_t<ForwardIterator> k, Proj proj) noexcept {
   const auto n = std::ranges::distance(first, last);
 
-  auto arena = Arena(first, last, proj);
+  auto arena = Arena(first, last, k, proj);
 
   auto heap = std::vector<Tuple<ForwardIterator, Proj>>();
   heap.reserve(n / k);
